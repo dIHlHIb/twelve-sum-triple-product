@@ -144,3 +144,19 @@ with heavy use of AI systems. An independent AI reviewer re-derived
 the new depth proof. Independent AI reviews of version 1.0.0 re-derived
 the earlier proofs. No human expert or journal has reviewed them.
 Code and data are under MIT, text under CC BY 4.0. See [LICENSE](LICENSE).
+
+## Partial Lean proof
+
+For every binary precision p ≥ 8, Lean proves that the stated twelve
+gates take weakly adjacent triples to three format words with both pairs
+strongly adjacent and total error at most 36u³|xy|. Two-output sums
+return exact residuals in this model. Lean also checks the construction
+on the eight encoded paired inputs at p = 53.
+
+Neither minimum is proved in Lean. The exclusions still rely on the
+paper and checking programs. The proof does not verify the quick-sum
+implementations or hardware behavior.
+
+Run `sh check.sh` from this directory with Python 3 and Lean 4.19.0 on PATH
+or set `LEAN` to its executable. See [STATUS.md](STATUS.md) for the
+theorem statements, assumptions, limits and trust requirements.
