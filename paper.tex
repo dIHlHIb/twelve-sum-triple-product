@@ -1,5 +1,6 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage{amsmath,amsfonts}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsfonts,lmodern}
 \ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
 \ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
 \ifdefined\pdftrailerid\pdftrailerid{}\fi
@@ -28,64 +29,64 @@
 \newcommand{\finish}{\hfill$\square$}
 \begin{document}
 \thispagestyle{plain}
-{\sffamily\small NUMERICAL ARITHMETIC \hfill DECEMBER 2026\par}
+{\sffamily\small NUMERICAL ARITHMETIC \hfill VERSION 1.1.0 \quad DECEMBER 2026\par}
 \vspace{2pt}\hrule\vspace{15pt}
 {\sffamily\bfseries\LARGE Twelve sums for a triple-word product\par}
-{\sffamily\large Optimal size and depth with fixed symmetric pairings\par}
+{\sffamily\large Minimum depth with no size limit and fixed first pairs\par}
 \smallskip
 {\large dIHlHIb\par}
 \bigskip
 
 \textbf{Abstract.}
-A commutative product of Zhang and Aiken [1, Fig.~6] uses 13 sum gates
-at depth 8. Kouya [2, Algorithm~12] already printed a 12-gate order,
-which is their network without its last gate.
-We prove for all inputs that this order, using a general error-free sum
-in layer five as in [1], meets the accuracy requirement and leaves both
-adjacent output pairs unchanged by renormalization. Two exhaustive searches show that at
-binary64 precision no smaller network with the prescribed pairings
-works and no 12-gate network in that class can finish in six layers.
+Zhang and Aiken [1, Fig.~6] conjectured optimality of a commutative
+triple-word product with 13 sum gates at depth 8. Kouya [2, Algorithm~12]
+already printed a 12-gate order of depth 7. With the same three first
+pairs, can additional gates reduce depth further? We prove they cannot.
+Eight pairs of binary64 triples suffice to exclude every six-layer
+network. We give a checkable certificate and a separate search
+from the factors.
 
-\subt{1\quad The optimization problem}
-Use binary arithmetic with $p$ significand bits, unbounded exponents
-and rounding $\R$ to nearest, ties to even. Put $u=2^{-p}$,
-$a\oplus b=\R(a+b)$, and
+\subt{1\quad Prior work and result}
+The multiplication search in [1, Sec.~4.2] imposed an initial symmetry
+layer. Zhang [3, Secs.~5.3 and 7.2] describes the search and the need
+for size and depth lower bounds. The first twelve gates of Figure~6
+have the order of [2], with a general sum in layer five. The final
+high-pair sum preserves the total. Thus the Figure~6 bound of
+$64u^3|xy|$ on the magnitude of the sum of discarded terms also holds
+for the first twelve gates. Our total error includes product formation.
+The tagged code [4] also has the last gate.
+
+Version 1.0.0 of this work proved strong adjacency without that gate,
+gave a written all-input error proof and established minimum size
+and minimum depth \emph{at that size}. We retain those arguments.
+The new bound in Sections~5--6 removes the size restriction. A
+two-output sum does not reduce the number of live wires, so the
+previous size bound alone could not do this.
+
+\subt{Conventions}
+Use binary precision $p$ with unbounded exponents and nearest-even
+rounding $\R$. Put $u=2^{-p}$, $a\oplus b=\R(a+b)$ and
 \[
   \U(a)=2u\,2^{\lfloor\log_2|a|\rfloor}\quad(a\ne0),\qquad \U(0)=0 .
 \]
-A pair $(a,b)$ is \emph{weakly adjacent} if $|b|\le\U(a)/2$ as in
-[1, Eq.~8], and \emph{strongly adjacent} if $a\oplus b=a$ as in
-[3, Defs.~16--17]. Strong implies weak. Test both consecutive pairs
-of a triple. Let $x=\sum_{i=0}^2 x_i$ and $y=\sum_{i=0}^2 y_i$ be real sums.
+A pair $(a,b)$ is \emph{weakly adjacent} if $2|b|\le\U(a)$
+[1, Eq.~8] and \emph{strongly adjacent} if $a\oplus b=a$
+[3, Defs.~16--17]. Strong implies weak since neither neighboring
+gap exceeds $\U(a)$. Test both consecutive pairs. Write
+$x=\sum_{i=0}^2 x_i$ and $y=\sum_{i=0}^2 y_i$ as real sums.
 
 \textbf{Theorem.}
-In the wire model of Section~2 at $p=53$, the minimum size is 12
-and the minimum depth at that size is 7 for a product $(X,Y,Z)$ satisfying
+In the model of Section~2 at $p=53$, the minimum size is 12 and
+the minimum depth over all sizes is 7 for a product $(X,Y,Z)$ satisfying
 \[
      |X+Y+Z-xy|\le64u^3|xy|.
 \]
-One may choose weak or strong adjacency independently for inputs and
-outputs. The same optimum holds for a single schedule required to work
-at every $p\ge8$. The construction takes weak inputs to strong outputs
-with coefficient 36 throughout this range. The exclusions allow
-coefficient 128 and weak outputs on strong inputs.
-
-\subt{What was known}
-The search in [1, Sec.~4.2] imposed an initial symmetry layer and
-conjectured optimality of the size-13, depth-8 network. The first
-twelve gates of that network are exactly the rows of Section~2,
-including the general sum in row 5. The thirteenth is a quick sum on
-$(X,Y)$. It discards nothing, so an error bound for these twelve gates
-is already part of the machine-checked claim in [1]. What we add is a
-written proof for all inputs, strong adjacency of both output pairs
-without the thirteenth gate, and the two lower bounds. Both conjectured
-counts are thereby improved. The counts are gates after product formation. Neither
-one is a timing result. Kouya's listing appears already in v1 and
-again in v2. It includes four quick sums. The paper compares scalar
-costs and benchmarks applications, without proving this order optimal
-or deriving its all-input guarantee. The tagged implementation [4]
-is the 13-gate network of [1]. Section~3 proves why its last operation
-can be removed.
+One network attains both. Either adjacency condition may be chosen
+independently for inputs and outputs. The same minima hold for a
+single schedule required to work for every $p\ge8$. Our construction
+takes weak inputs to strong outputs with coefficient 36 throughout
+that range. The exclusions allow coefficient 128 and weak outputs
+on strong inputs.
 
 \newpage
 \sect{2\quad The twelve gates}
@@ -100,7 +101,7 @@ $a\oplus b$ alone or both words
 The general implementation is TwoSum. We write $S_f$ for FastTwoSum
 when $a=0$ or $|a|\ge|b|$, sufficient for the same behavior [1].
 Each gate costs one. Wires cannot be copied or reused after consumption.
-There are no extra inputs or operations. Three wires are returned.
+No other operations, branching or free deletion are allowed. Return three wires.
 Depth is the longest chain of dependent gates. Layer numbers below
 are earliest arrival depths, with all nine inputs at depth zero.
 
@@ -139,7 +140,7 @@ $|K|\le\lambda(3.1+2.1)u^2M$.
 Thus $|B|<|p_{00}|$ and $|A|\ge(1-u)(1-4.2u)M>0.97M$.
 
 In units $u^3M$ the six discarded errors at $E,G,J,K,L,c$ cost
-at most $2,2.1,3.1,5.2,5.3,10.7$, respectively. Rounding the
+at most $2,2.1,3.1,5.2,5.3,10.7$, respectively. For $J$ use $2\lambda^2+\lambda<3.1$ before rounding. Rounding the
 three second-order products costs at most 3 more and omitting the
 remaining products costs at most $2+u$. The total is below 34.
 Since $|xy|\ge(1-u-u^2)^2M>0.99M$, coefficient 36 suffices if
@@ -173,7 +174,7 @@ and returns $(v,w)$. Hence $X\oplus Y=A\oplus v=A$.
 
 \textbf{Move.}
 Otherwise $X$ is the neighbor and $|v|\ge d/2$.
-Now $|r|=d-|v|>0.45d$ while $|w|\le ud/2$, so row 7 is ordered.
+Now $|r|=d-|v|>0.45d$ while $|w|\le ud/2$ by the spacing at $|v|$, so row 7 is ordered.
 Its exact input sum points back toward $A$ and has magnitude $d-|R|$.
 Put $a=d/2$, a power of two.
 
@@ -199,7 +200,7 @@ This proves the asserted equivalence to [1, Fig.~6] and [4] within the model.
 \subt{A tie that actually moves the high word}
 Take $x=(1+2u,u-u^2,u^2/2)$ and $y=(1,0,0)$.
 Here $A=1+2u$, $b=u-u^2$ and $c=u^2/2$.
-The first midpoint rounds $v$ up to $u$, so $w=-u^2/2$.
+These inputs are weakly adjacent. The first midpoint rounds $v$ up to $u$, so $w=-u^2/2$.
 The second midpoint rounds $X$ to $1+4u$, giving $r=-u$.
 Although $w$ points farther back toward $A$, the final sum rounds
 to $Y=-u$. The very same tie that moved $X$ protects it when
@@ -260,114 +261,169 @@ Thus $B$ lies on a grid of step at least $ut/3\ge uN/9$,
 exceeding $\U(c)\le22u^2N$. This proves the condition. \finish
 
 \newpage
-\sect{5\quad Ruling out smaller networks}
-A universal network must work on any finite set of legal factors.
-The files \texttt{inputs.txt} and \texttt{depth.txt} give three
-and five further pairs, respectively. Each line gives the three
-words of $x$, then those of $y$, in hexadecimal binary64 notation.
-All eight pairs satisfy strong adjacency. We recompute the nine
-words from the factors. The acceptance test uses the exact product
-of the two real sums.
+\sect{5\quad Lower bounds by keeping all residuals}
+A universal network must succeed on any finite list of legal factors.
+Each line of our data contains $x_0,x_1,x_2,y_0,y_1,y_2$ in hexadecimal.
+The programs check strong adjacency and form the nine wires and the
+exact target $xy$ separately. The original probes are the three lines
+of \texttt{inputs.txt} followed by the five of \texttt{depth.txt}.
+The new \texttt{paired.txt} changes only $x_2$ on rows 5--7.
 
-\subt{A larger search space}
-Retain both outputs of every gate, even when only a rounded sum
-was wanted. An extra residual can sit idle through the end.
-Thus we always have nine wires, and all choices of dropping the
-three initial residuals are covered by a single root.
-Each wire is a column of values, one per probe. Each gate acts
-on two entire columns. At termination let each row choose any
-three of the nine occurrences separately, subject to weak adjacency
-and error at most $128u^3|xy|$. This grants extra freedom in
-both the selection and the ordering of the outputs.
+Each wire is a column across the rows. Apply gates to entire columns.
+Sort multisets of columns without losing multiplicity. Permit every
+row to choose and order its own three final occurrences, requiring
+weak adjacency and error at most $128u^3|xy|$. We can now keep
+\emph{both} outputs of every gate. Any unwanted residual can wait
+unused. A gate merely permuting two input columns can be omitted
+after the mandatory prefix by relabeling later uses. For each row
+test triples of distinct occurrences in decreasing magnitude order.
+Weak adjacency forces this order except for equal zeros.
 
-Store a multiset of pairs (arrival depth, column). The initial
-depths are zero on $p_{00},e_{00},p_{11}$ and one on the six
-outputs of the three required gates. This permits any disjoint
-work on the three unpaired wires in layer one. Equal columns
-remain separate occurrences. A state also carries a remaining
-gate budget, initially the size limit minus three.
+\subt{Size bound from version 1.0.0}
+In \texttt{lower.py} store the nine columns with their arrival depths,
+initially zero on $p_{00},e_{00},p_{11}$ and one on the six paired
+results. The first three gates are charged. At each state test
+acceptance. Otherwise try every unordered pair within the remaining
+budget. Replace it by both outputs at one plus the later input depth,
+and charge one gate. Memoize sorted states with the remaining budget.
+Process gates in nondecreasing depth, a topological order since every
+dependency increases depth. The maximum live depth equals the last
+gate depth since both outputs survive at creation.
 
-\subt{Exhaustive transitions}
-At every state test acceptance, even with budget left. For each
-of the $\binom92$ unordered pairs, compute both outputs
-componentwise. Both arrive at one plus the later input depth.
-Replace the consumed pair, sort the state, and spend one gate.
-Memoize identical states at equal remaining budget.
-We use three reductions.
-\begin{enumerate}
-\item The ordered pair of results (sum, residual) is symmetric in
-the inputs. Every valid quick sum is covered. Sorting whole
-columns forgets wire names but preserves the common choice of
-operands across all rows.
-\item If the two results merely permute the two input columns,
-erase the gate and relabel its future uses. This cannot increase
-depth or cost. It suffices to consider a shortest successful
-network on the probes, so no such gate is needed after the prefix.
-\item Order gates by earliest depth. Every dependency strictly
-increases depth, hence this is a topological order. The largest
-live depth is the latest gate depth, since both outputs of each
-gate are retained. Skip choices below this depth or above the
-depth limit. For the size-only exclusion a limit of 11 is automatic.
-\end{enumerate}
-Any original successful network would therefore yield a path
-to acceptance. Gates outside all output paths may be removed
-before this argument, keeping the mandatory first pairs. We never
-identify columns just because one row sees equal values.
+For pruning, build a graph for each row ignoring depths, by breadth-first
+search from the paired state up to the suffix budget. Store every
+nontrivial edge from vertices first reached before the budget runs
+out, including edges back to known vertices. Reverse breadth-first
+search from acceptable vertices gives distances to success. Every
+successful joint path projects to a walk after removing self-loops.
+Each needed edge is present because its source was first reached
+no later than that step. Thus any distance larger than the remaining
+budget rejects the joint state. All distances zero means acceptance.
+The first three probes exclude size at most 11. A depth limit of
+11 costs nothing here since a path cannot exceed the gate count.
+
+\subt{Depth bound by whole layers}
+In \texttt{layers.py} use the new rows and allow zero padding. Erase
+all-zero columns as justified in Section~6. Assign a gate to one plus
+its latest input depth. Gates within a layer use disjoint occurrences
+because there is no copying. Thus the first three gates are at level
+one, with any matching on the other three wires allowed alongside.
+
+For each layer list all unordered pairs except gates that merely
+permute their operands. Enumerate every subset of these edges with
+disjoint endpoints, including the empty subset. Keep unmatched
+wires and both outputs of each chosen gate. At each boundary solve
+the same remaining-layer problem separately on each row. Failure
+on one row suffices for rejection. With no layers left only the
+terminal test remains. This search rejects depth six without
+using a gate budget or a certificate. The factors use integer units
+of $2^{-192}$, products and sums $2^{-384}$. Whenever rounding is
+inexact its grid step is an integer multiple of that unit.
 
 \newpage
-\sect{6\quad Independent row bounds and results}
-To prune the search, first run breadth-first search separately
-on each row, forgetting arrival depths. The vertices are sorted
-multisets of nine numbers. Start after the three fixed gates and
-expand every vertex first reached before the suffix budget is
-exhausted. Store all edges except self-loops, including edges to
-previously seen vertices. From the acceptable vertices traverse
-the reversed edges to obtain distances to acceptance.
+\sect{6\quad A certificate for depth six}
+A second proof uses \texttt{paired.json.gz} and \texttt{certificate.py}.
+Here each gate again has the original choice of returning one or
+two outputs. The verifier requires that at most
+three columns remain at termination after zero erasure.
 
-A successful joint path projects to a walk in each graph after
-removing self-loops. Every necessary edge was generated since
-its source was first reached no later than its occurrence in
-the walk. Thus if even one distance exceeds the budget left,
-the joint state fails. If every distance is zero, the relaxed
-terminal test passes. The remaining states require expansion.
+\subt{Probes and zero erasure}
+On \texttt{paired.txt} the sums $e_{01}+e_{10}$ and $p_{02}+p_{20}$
+are exact on all eight rows. This is checked from the factors and
+is used only on these rows. A column zero throughout the active rows
+can be erased. Adding it to a word returns that word and optionally
+zero. Replace such a gate by waiting, relabel the surviving wire and
+allow zero padding at the end. This also covers two zeros, exact
+cancellation and zeros that appear upon restriction to one row.
+A column zero in just some active rows must stay.
+
+\subt{States and roots}
+A record $(I,d,F,B,k)$ specifies active rows, remaining layers
+including the current one, free and locked multisets of nonzero
+columns, and a rule. A gate locks its outputs for the rest of the
+layer. An idle wire is locked as well. Initially $d=6$,
+$F=\{p_{00},e_{00},p_{11}\}$ and $B$ contains the results of the
+three required gates. The eight choices of keeping or dropping their
+residuals give two distinct roots after erasure.
+
+\subt{Local proof rules}
+A record asserts that no completion can succeed, even allowing a
+different final permutation per row and padding with zeros.
+For $k\ne-1$ require $I$ to be all rows and $k\in I$. Restrict all
+columns to row $k$, erase zeros and require a proved rejection at
+the same $d$. A joint completion, including immediate success, would
+give a completion there.
+
+For $k=-1$, first exclude immediate success. If $|F|+|B|\le3$,
+pad to three and test every permutation in each row against both
+weak adjacency inequalities and the exact error allowance. At least
+one row must fail. If fewer than two occurrences are free, no further
+gate fits in this layer. For $d>1$ require rejection of
+$(I,d-1,F\uplus B,\emptyset)$, where $\uplus$ denotes multiset union.
+For $d=1$ the rejection is complete.
+
+Otherwise take the first sorted free occurrence. Require rejection
+after locking it unchanged and after pairing it with each other
+free occurrence, locking the sum alone or both outputs. This lists
+every possible decision for the pivot since disjoint gates commute.
+A zero residual duplicates the sum-only branch. If both results
+merely permute the two columns, waiting on both suffices and is
+covered by waiting on the pivot. The sum-only branch is still checked.
+
+\textbf{Induction.}
+Every premise decreases $(|I|,d,|F|)$ lexicographically. The verifier
+processes records in that order and accepts a premise only if already
+proved. It checks every root. This proves the exclusion. \finish
+
+The 86,616 records comprise 75,541 single-row expansions, 2,979 joint
+expansions and 8,096 projections. The verifier checks 45,565 waits,
+84,286 plain sums, 12,931 additional two-output sums and 18,530
+layer advances.
+
+\newpage
+\sect{7\quad Checks and scope}
+Run \texttt{python3 -B check.py} with Python 3.13 or later and ordinary
+nearest-even binary64 floats for the native tests. Both searches use
+exact integers. The certificate verifier uses rationals, reading its
+dictionary as numerators over $2^{424}$. The lower bounds rely on the
+programs and exact arithmetic. Native tests check transcription.
 
 \begin{center}
-\renewcommand{\arraystretch}{1.18}
+\renewcommand{\arraystretch}{1.17}
 \begin{tabular}{lrrrr}
 \hline
-Probes & Size limit & Depth limit & Expanded & Feasible\\ \hline
-1--3 & 11 & 11 & 916 & no\\
-1--8 & 12 & 6 & 8,885 & no\\
-1--8 & 12 & 7 & 184 & yes\\ \hline
+Probes & Size limit & Depth limit & Joint states & Feasible\\ \hline
+Original 1--3 & 11 & 11 & 916 & no\\
+Original 1--8 & 12 & 6 & 8,885 & no\\
+Original 1--8 & 12 & 7 & 184 & yes\\
+Paired 1--8 & none & 6 & 3,212 & no\\
+Paired 1--8 & none & 7 & 2,812 & yes\\ \hline
 \end{tabular}
 \end{center}
-Counts include distinct nonterminal joint states expanded after
-pruning. The last search stops at the first success and serves as
-a control. The first two prove the exclusions. The $p=53$ case
-also excludes smaller uniform schedules for $p\ge8$.
+The first three counts are distinct expansions after pruning.
+The last two count distinct layer-boundary visits, including pruned
+states. Both positive controls stop at first success on the relaxation.
 
-\textbf{Reference quantity.}
-The difference between $xy$ and the nine-wire sum is below
-$6u^3|xy|$ for $xy\ne0$ by Section~2. If wire loss is bounded by
+\subt{Reference quantity}
+The nine-wire sum differs from $xy$ by at most $(5+u)u^3M\le
+6u^3|xy|$ by Section~2. Thus a discarded-sum bound of $64u^3|xy|$
+also implies the necessary $128u^3|xy|$ test. For a bound of
 $64u^3|X|$, weak adjacency gives
-$(1-u-u^2-64u^3)|X|\le(1+6u^3)|xy|$.
-Thus $|X|\le1.01|xy|$ and total error is below $128u^3|xy|$.
-A wire bound relative to $|xy|$ works directly.
+$(1-u-u^2-64u^3)|X|\le(1+6u^3)|xy|$, hence $|X|\le1.01|xy|$.
+The same exclusion applies. Sections~2--3 also bound the construction's
+discarded sum relative to either reference.
 
-\textbf{Checks and limits.}
-Run \texttt{python3 -B check.py}. The search uses exact integers
-with independent power-of-two scaling for each factor. It relies
-on the program and integer arithmetic. No solver is required.
-Native checks test transcription. On finite hardware all
-operations, including internal steps and product residuals, must
-match the unbounded model. Zero signs are ignored. We do not
-bound depth at larger sizes or size at other individual precisions.
+\subt{Limits}
+A uniform schedule must work at $p=53$. There is no separate lower
+bound here for every other fixed precision, for other symmetry rules
+or for circuits with copying. Gate depth does not measure execution
+time. Zero signs are ignored and special values excluded. All hardware
+operations, including internal steps, must match the unbounded model.
 
-\textbf{Disclosure.}
-AI was used heavily in the mathematics, code and writing.
-There were exactly two independent AI reviews, each of which re-derived
-the proofs. The first also revised the text. The second also corrected
-credits and references. There has been no human or journal review.
+\textbf{Review.} The proofs, programs and text were produced with heavy use of AI
+systems. An independent AI reviewer re-derived the new depth proof.
+Independent AI reviews of version 1.0.0 re-derived the earlier proofs.
+No human expert or journal has reviewed them.
 
 {\small
 \textbf{References}\par
