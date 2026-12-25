@@ -1,0 +1,388 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{amsmath,amsfonts}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\pdfinfo{/Author (dIHlHIb) /Title (Twelve sums for a triple-word product)}
+\setlength{\textwidth}{154mm}
+\setlength{\textheight}{236mm}
+\setlength{\oddsidemargin}{2.6mm}
+\setlength{\topmargin}{-10mm}
+\setlength{\headheight}{14pt}
+\setlength{\headsep}{18pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1em}
+\linespread{1.06}
+\raggedbottom
+\renewcommand{\labelitemi}{$\bullet$}
+\makeatletter
+\def\@oddhead{\small\sffamily Triple-word multiplication\hfill Fixed symmetric pairings}
+\def\@oddfoot{\hfil\small\sffamily\thepage\hfil}
+\makeatother
+\newcommand{\R}{\operatorname{RN}}
+\newcommand{\U}{\operatorname{ulp}}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\sect}[1]{\par{\Large\sffamily\bfseries #1\par}\smallskip}
+\newcommand{\subt}[1]{\par\medskip{\large\sffamily\bfseries #1\par}}
+\newcommand{\finish}{\hfill$\square$}
+\begin{document}
+\thispagestyle{plain}
+{\sffamily\small NUMERICAL ARITHMETIC \hfill DECEMBER 2026\par}
+\vspace{2pt}\hrule\vspace{15pt}
+{\sffamily\bfseries\LARGE Twelve sums for a triple-word product\par}
+{\sffamily\large Optimal size and depth with fixed symmetric pairings\par}
+\smallskip
+{\large dIHlHIb\par}
+\bigskip
+
+\textbf{Abstract.}
+A commutative product of Zhang and Aiken [1, Fig.~6] uses 13 sum gates
+at depth 8. Kouya [2, Algorithm~12] already printed a 12-gate order,
+which is their network without its last gate.
+We prove for all inputs that this order, using a general error-free sum
+in layer five as in [1], meets the accuracy requirement and leaves both
+adjacent output pairs unchanged by renormalization. Two exhaustive searches show that at
+binary64 precision no smaller network with the prescribed pairings
+works and no 12-gate network in that class can finish in six layers.
+
+\subt{1\quad The optimization problem}
+Use binary arithmetic with $p$ significand bits, unbounded exponents
+and rounding $\R$ to nearest, ties to even. Put $u=2^{-p}$,
+$a\oplus b=\R(a+b)$, and
+\[
+  \U(a)=2u\,2^{\lfloor\log_2|a|\rfloor}\quad(a\ne0),\qquad \U(0)=0 .
+\]
+A pair $(a,b)$ is \emph{weakly adjacent} if $|b|\le\U(a)/2$ as in
+[1, Eq.~8], and \emph{strongly adjacent} if $a\oplus b=a$ as in
+[3, Defs.~16--17]. Strong implies weak. Test both consecutive pairs
+of a triple. Let $x=\sum_{i=0}^2 x_i$ and $y=\sum_{i=0}^2 y_i$ be real sums.
+
+\textbf{Theorem.}
+In the wire model of Section~2 at $p=53$, the minimum size is 12
+and the minimum depth at that size is 7 for a product $(X,Y,Z)$ satisfying
+\[
+     |X+Y+Z-xy|\le64u^3|xy|.
+\]
+One may choose weak or strong adjacency independently for inputs and
+outputs. The same optimum holds for a single schedule required to work
+at every $p\ge8$. The construction takes weak inputs to strong outputs
+with coefficient 36 throughout this range. The exclusions allow
+coefficient 128 and weak outputs on strong inputs.
+
+\subt{What was known}
+The search in [1, Sec.~4.2] imposed an initial symmetry layer and
+conjectured optimality of the size-13, depth-8 network. The first
+twelve gates of that network are exactly the rows of Section~2,
+including the general sum in row 5. The thirteenth is a quick sum on
+$(X,Y)$. It discards nothing, so an error bound for these twelve gates
+is already part of the machine-checked claim in [1]. What we add is a
+written proof for all inputs, strong adjacency of both output pairs
+without the thirteenth gate, and the two lower bounds. Both conjectured
+counts are thereby improved. The counts are gates after product formation. Neither
+one is a timing result. Kouya's listing appears already in v1 and
+again in v2. It includes four quick sums. The paper compares scalar
+costs and benchmarks applications, without proving this order optimal
+or deriving its all-input guarantee. The tagged implementation [4]
+is the 13-gate network of [1]. Section~3 proves why its last operation
+can be removed.
+
+\newpage
+\sect{2\quad The twelve gates}
+Write $(p_{ij},e_{ij})=(\R(x_i y_j),x_i y_j-\R(x_i y_j))$.
+Take $p_{ij}$ for $i+j\le2$ and $e_{ij}$ for $i+j\le1$ as the nine
+initial wires. An error-free product can use a rounded product and a
+fused multiply-add. A gate consumes two live wires and returns
+$a\oplus b$ alone or both words
+\[
+            S(a,b)=(s,a+b-s),\qquad s=a\oplus b .
+\]
+The general implementation is TwoSum. We write $S_f$ for FastTwoSum
+when $a=0$ or $|a|\ge|b|$, sufficient for the same behavior [1].
+Each gate costs one. Wires cannot be copied or reused after consumption.
+There are no extra inputs or operations. Three wires are returned.
+Depth is the longest chain of dependent gates. Layer numbers below
+are earliest arrival depths, with all nine inputs at depth zero.
+
+Each of the three pairs in the first row must meet before either of
+its members participates elsewhere. Their residuals are optional.
+This makes swapping $x,y$ immaterial. The other three wires can be
+used immediately. The order is from [2], with $S$ in row 5 as in [1].
+\[
+\renewcommand{\arraystretch}{1.22}
+\begin{array}{c|lll}
+1 &(C,D)=S(p_{01},p_{10}) & E=e_{01}\oplus e_{10} &G=p_{02}\oplus p_{20}\\
+2 &(B,F)=S(e_{00},C) & J=G\oplus p_{11}\\
+3 &(A,b)=S_f(p_{00},B) & K=F\oplus D & L=E\oplus J\\
+4 & c=K\oplus L\\
+5 &(v,w)=S(b,c)\\
+6 &(X,r)=S_f(A,v)\\
+7 &(Y,Z)=S_f(r,w)
+\end{array}
+\]
+
+\subt{Error before the final three gates}
+Let $M=|x_0y_0|$. If $M=0$ every wire is zero. Otherwise
+$|x_i|\le u^i|x_0|$ and likewise for $y$. This includes equality
+at a half ulp. Use $|\R(t)-t|\le u|t|$ and $\lambda=1+u\le257/256$.
+Cross products have magnitude at most $uM$ and second-order products
+at most $u^2M$. Applying the triangle inequality before each rounding gives
+\[
+\begin{array}{c|rr|rrrrrrrr}
+ &C&B&D&F&E&G&J&K&L&c\\ \hline
+\text{bound}&2.1&3.2&2.1&3.1&2.1&2.1&3.2&5.3&5.4&11
+\end{array}
+\]
+Use units $uM$ for $C,B$ and $u^2M$ elsewhere. For instance
+$|C|\le2\lambda^2uM$, $|F|\le(1+2.1)u^2M$ and
+$|K|\le\lambda(3.1+2.1)u^2M$.
+Thus $|B|<|p_{00}|$ and $|A|\ge(1-u)(1-4.2u)M>0.97M$.
+
+In units $u^3M$ the six discarded errors at $E,G,J,K,L,c$ cost
+at most $2,2.1,3.1,5.2,5.3,10.7$, respectively. Rounding the
+three second-order products costs at most 3 more and omitting the
+remaining products costs at most $2+u$. The total is below 34.
+Since $|xy|\ge(1-u-u^2)^2M>0.99M$, coefficient 36 suffices if
+the last three gates preserve the sum.
+
+\newpage
+\sect{3\quad When the high word changes}
+The issue is whether the final low correction can push the middle word
+past a rounding midpoint. We use the gap in the actual direction of
+the correction. At a power of two the two gaps are different.
+
+\textbf{Lemma.}
+Suppose $A\ne0$, $A\oplus b=A$, and $|c|\le0.09u|A|/2$.
+At $p\ge8$, rows 5--7 of Section~2 preserve the sum and give
+$X\oplus Y=X$, $Y\oplus Z=Y$.
+
+\textbf{Proof.}
+Let $R=b+c$. If $v=\R(R)=0$ then $R=w=0$ and the result follows.
+Otherwise let $d$ be the distance to the neighbor of $A$ in the
+direction of $v$. Then $u|A|\le d\le 2u|A|$.
+The component of $b$ in this direction is at most $d/2$, since
+$A\oplus b=A$. Consequently
+\[
+       |R|\le 1.09d/2,\qquad |v|\le(1+u)|R|<1.1d/2<|A|.
+\]
+The quick sum in row 6 is valid. It can reach at most that neighbor.
+
+\textbf{No move.}
+If $X=A$, then $r=v$. Since $v=\R(v+w)$, row 7 is ordered
+and returns $(v,w)$. Hence $X\oplus Y=A\oplus v=A$.
+
+\textbf{Move.}
+Otherwise $X$ is the neighbor and $|v|\ge d/2$.
+Now $|r|=d-|v|>0.45d$ while $|w|\le ud/2$, so row 7 is ordered.
+Its exact input sum points back toward $A$ and has magnitude $d-|R|$.
+Put $a=d/2$, a power of two.
+
+\begin{itemize}
+\item If $|v|>a$, then $|v|\ge a+2ua$, so $|R|\ge a+ua$
+by the midpoint rule. Thus $d-|R|\le a-ua$, the representable
+predecessor of $a$. It follows that $|Y|<a$.
+\item If $|v|=a$, then $X$ already won the tie against $A$.
+The lower midpoint for rounding to $a$ gives $|R|\ge a-ua/2$.
+Thus $d-|R|\le a+ua/2$, which rounds to at most $a$.
+Even $|Y|=a$ therefore leaves $X$ unchanged.
+\end{itemize}
+In both cases $X\oplus Y=X$. The second adjacency follows
+immediately from $Y=\R(r+w)$ and $Z=r+w-Y$. \finish
+
+\subt{Applying the lemma}
+The bound on $A$ gives $2|c|/(u|A|)\le22/(256\cdot0.97)<0.09$.
+Also $|X|\ge(1-2u)|A|>0.95M$, so even the absolute loss
+relative to the sum of the nine wires is below $36u^3|X|$.
+An extra error-free sum on $(X,Y)$ returns exactly $(X,Y)$.
+This proves the asserted equivalence to [1, Fig.~6] and [4] within the model.
+
+\subt{A tie that actually moves the high word}
+Take $x=(1+2u,u-u^2,u^2/2)$ and $y=(1,0,0)$.
+Here $A=1+2u$, $b=u-u^2$ and $c=u^2/2$.
+The first midpoint rounds $v$ up to $u$, so $w=-u^2/2$.
+The second midpoint rounds $X$ to $1+4u$, giving $r=-u$.
+Although $w$ points farther back toward $A$, the final sum rounds
+to $Y=-u$. The very same tie that moved $X$ protects it when
+we test $X\oplus Y=X$.
+\newpage
+\sect{4\quad What about the printed quick sum?}
+Kouya [2, Algorithms~1 and 12] uses QuickTwoSum on $(b,c)$.
+Its usual magnitude premise can fail. Even the weaker exponent
+ordering of [1, Algorithm~3] can fail on strong inputs. For example,
+take
+\[
+ x=(1,-u/2,-u^2/2),\qquad y=(1,u(1-u)/2,-u^2(1-u)/4).
+\]
+The leading tie in $x$ rounds to 1 and the second tie to $-u/2$.
+In $y$ the last word is strictly within half an ulp of the middle one.
+One gets $b=-u^2/2$, $G=-3u^2/4$ and $c=-u^2$.
+Here $G$ rounds $-3u^2/4+u^3/4$, and adding
+$p_{11}=-u^2(1-u)/4$ gives the stated $c$ after rounding.
+
+\subt{A sufficient grid condition}
+In fact the three operations still produce the right words.
+We recall the known sufficient condition of [5, Lemma~3.1]
+and [6, Lemma~2.1] and prove that this particular network meets
+it. The network theorem uses unconditional TwoSum here.
+
+Write $v=\R(b+c)$ and consider the quick residual
+$\R(c-\R(v-b))$. If $|b|\ge|c|$ the usual theorem applies.
+If $|b|<|c|$, it suffices that $b$ be a multiple of $\U(c)$.
+Indeed $b+c$ is then exact unless it crosses into the next larger
+binade. In that case $v-b$ is on the $\U(c)$ grid and has
+magnitude at most $|c|+\U(c)$, at most the upper endpoint of
+the original binade. It is exactly representable. The final
+subtraction gives the representable residual $b+c-v$.
+
+\subt{Why the grid condition holds}
+Rounding preserves multiples of a power of two, since any coarser
+rounding grid is nested. We use this also for differences.
+
+If $A\ne p_{00}$ then $|B|\ge u|p_{00}|/2$.
+Both $A$ and $p_{00}$ have larger magnitude than $B$, so
+$b=p_{00}+B-A$ is a multiple of $\U(B)$. This spacing is at least
+$u^2(1-u)M/2$, greater than $\U(c)\le22u^3M$.
+
+Otherwise $b=B$. Put $t=\max(|x_0y_1|,|x_1y_0|)$ and
+$N=\max(t,|e_{00}|)$. The second-order products are bounded by
+$ut$. Repeating the table of Section~2 with $uM$ replaced by
+$N$ gives $|c|\le11uN$. If $N=0$ this is trivial. If $N>3t$,
+then $|B|\ge(1-u)(N-2.1t)>|c|$.
+
+For $0<N\le3t$, $C$ is a multiple of a power of two at least
+$ut/3$. This follows from its own spacing if $|C|\ge t/3$.
+Otherwise both summands have magnitude above $t/3$ since the
+larger is at least $(1-u)t$ and their exact sum is below
+$t/(3(1-u))$ in magnitude. Use the finer of their two grids.
+Also $e_{00}$ is on the product grid $\U(x_0)\U(y_0)$, between
+$u^2M$ and $4u^2M$, which divides $\U(p_{00})$.
+Thus $B$ lies on a grid of step at least $ut/3\ge uN/9$,
+exceeding $\U(c)\le22u^2N$. This proves the condition. \finish
+
+\newpage
+\sect{5\quad Ruling out smaller networks}
+A universal network must work on any finite set of legal factors.
+The files \texttt{inputs.txt} and \texttt{depth.txt} give three
+and five further pairs, respectively. Each line gives the three
+words of $x$, then those of $y$, in hexadecimal binary64 notation.
+All eight pairs satisfy strong adjacency. We recompute the nine
+words from the factors. The acceptance test uses the exact product
+of the two real sums.
+
+\subt{A larger search space}
+Retain both outputs of every gate, even when only a rounded sum
+was wanted. An extra residual can sit idle through the end.
+Thus we always have nine wires, and all choices of dropping the
+three initial residuals are covered by a single root.
+Each wire is a column of values, one per probe. Each gate acts
+on two entire columns. At termination let each row choose any
+three of the nine occurrences separately, subject to weak adjacency
+and error at most $128u^3|xy|$. This grants extra freedom in
+both the selection and the ordering of the outputs.
+
+Store a multiset of pairs (arrival depth, column). The initial
+depths are zero on $p_{00},e_{00},p_{11}$ and one on the six
+outputs of the three required gates. This permits any disjoint
+work on the three unpaired wires in layer one. Equal columns
+remain separate occurrences. A state also carries a remaining
+gate budget, initially the size limit minus three.
+
+\subt{Exhaustive transitions}
+At every state test acceptance, even with budget left. For each
+of the $\binom92$ unordered pairs, compute both outputs
+componentwise. Both arrive at one plus the later input depth.
+Replace the consumed pair, sort the state, and spend one gate.
+Memoize identical states at equal remaining budget.
+We use three reductions.
+\begin{enumerate}
+\item The ordered pair of results (sum, residual) is symmetric in
+the inputs. Every valid quick sum is covered. Sorting whole
+columns forgets wire names but preserves the common choice of
+operands across all rows.
+\item If the two results merely permute the two input columns,
+erase the gate and relabel its future uses. This cannot increase
+depth or cost. It suffices to consider a shortest successful
+network on the probes, so no such gate is needed after the prefix.
+\item Order gates by earliest depth. Every dependency strictly
+increases depth, hence this is a topological order. The largest
+live depth is the latest gate depth, since both outputs of each
+gate are retained. Skip choices below this depth or above the
+depth limit. For the size-only exclusion a limit of 11 is automatic.
+\end{enumerate}
+Any original successful network would therefore yield a path
+to acceptance. Gates outside all output paths may be removed
+before this argument, keeping the mandatory first pairs. We never
+identify columns just because one row sees equal values.
+
+\newpage
+\sect{6\quad Independent row bounds and results}
+To prune the search, first run breadth-first search separately
+on each row, forgetting arrival depths. The vertices are sorted
+multisets of nine numbers. Start after the three fixed gates and
+expand every vertex first reached before the suffix budget is
+exhausted. Store all edges except self-loops, including edges to
+previously seen vertices. From the acceptable vertices traverse
+the reversed edges to obtain distances to acceptance.
+
+A successful joint path projects to a walk in each graph after
+removing self-loops. Every necessary edge was generated since
+its source was first reached no later than its occurrence in
+the walk. Thus if even one distance exceeds the budget left,
+the joint state fails. If every distance is zero, the relaxed
+terminal test passes. The remaining states require expansion.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{lrrrr}
+\hline
+Probes & Size limit & Depth limit & Expanded & Feasible\\ \hline
+1--3 & 11 & 11 & 916 & no\\
+1--8 & 12 & 6 & 8,885 & no\\
+1--8 & 12 & 7 & 184 & yes\\ \hline
+\end{tabular}
+\end{center}
+Counts include distinct nonterminal joint states expanded after
+pruning. The last search stops at the first success and serves as
+a control. The first two prove the exclusions. The $p=53$ case
+also excludes smaller uniform schedules for $p\ge8$.
+
+\textbf{Reference quantity.}
+The difference between $xy$ and the nine-wire sum is below
+$6u^3|xy|$ for $xy\ne0$ by Section~2. If wire loss is bounded by
+$64u^3|X|$, weak adjacency gives
+$(1-u-u^2-64u^3)|X|\le(1+6u^3)|xy|$.
+Thus $|X|\le1.01|xy|$ and total error is below $128u^3|xy|$.
+A wire bound relative to $|xy|$ works directly.
+
+\textbf{Checks and limits.}
+Run \texttt{python3 -B check.py}. The search uses exact integers
+with independent power-of-two scaling for each factor. It relies
+on the program and integer arithmetic. No solver is required.
+Native checks test transcription. On finite hardware all
+operations, including internal steps and product residuals, must
+match the unbounded model. Zero signs are ignored. We do not
+bound depth at larger sizes or size at other individual precisions.
+
+\textbf{Disclosure.}
+AI was used heavily in the mathematics, code and writing.
+There were exactly two independent AI reviews, each of which re-derived
+the proofs. The first also revised the text. The second also corrected
+credits and references. There has been no human or journal review.
+
+{\small
+\textbf{References}\par
+\setlength{\parskip}{2pt}
+[1] David K. Zhang and Alex Aiken. \emph{High-Performance Branch-Free Algorithms for Extended-Precision
+Floating-Point Arithmetic}. SC~'25, 2025. DOI 10.1145/3712285.3759876.\par
+[2] Tomonori Kouya. \emph{Acceleration of multicomponent multiple-precision
+arithmetic with branch-free algorithms and SIMD vectorization}.
+arXiv:2603.14926v2, 2026.\par
+[3] David Kai Zhang. \emph{Fast Algorithms for High-Precision Floating-Point Arithmetic}.
+Doctoral dissertation, Stanford University, 2025. Sections 5.3 and 7.2.\par
+[4] David K. Zhang. \emph{MultiFloats.jl}, release v3.3.2, \texttt{mfmul.jl}, lines 23--42.\par
+[5] Yuanyuan Yang, XinYu Lyu, Sida He, Xiliang Lu, Ji Qi and Zhihao Li.
+\emph{On the robustness of double-word addition algorithms}.
+arXiv:2404.05948, 2024.\par
+[6] Yuanyuan Yang. \emph{A note on the renormalization of floating-point expansions}.
+arXiv:2611.35409, 2026.\par}
+\end{document}
